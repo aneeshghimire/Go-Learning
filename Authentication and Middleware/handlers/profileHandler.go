@@ -14,11 +14,23 @@ import (
 func ProfileHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var user database.User
+		// This is needed if authorization is needed to check is someone is trying to access other's profile
+
+		// urlUserID, err := strconv.Atoi(r.URL.Query().Get("id"))
+		// if err != nil {
+		// 	http.Error(w, "Invalid ID", http.StatusBadRequest)
+		// 	return
+		// }
 		userID, ok := middleware.ExportUserIDKey(r.Context())
 		if !ok {
 			http.Error(w, "User ID not found", http.StatusInternalServerError)
 			return
 		}
+		// Authorization above continue
+		// if urlUserID != userID {
+		// 	http.Error(w, "not authorized to access this user's profile", http.StatusForbidden)
+		// 	return
+		// }
 
 		result := pool.QueryRow(r.Context(), "SELECT name, gender, age, gmail from users where id = $1", userID)
 		err := result.Scan(&user.Name, &user.Gender, &user.Age, &user.Gmail)
