@@ -95,6 +95,7 @@ func LoginHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			HttpOnly: true,
 			Secure:   false,
 			SameSite: http.SameSiteLaxMode,
+			Expires:  expiresAt,
 		})
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
