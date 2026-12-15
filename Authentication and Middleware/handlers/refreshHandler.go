@@ -22,9 +22,17 @@ func RefreshTokenHandler(pool *pgxpool.Pool) http.HandlerFunc {
 
 		hashedToken := auth.HashRefreshToken(token.Value)
 
-		row := pool.QueryRow(r.Context(), `SELECT id, user_id from refresh_tokens where token_hash = $1 
+		txn, err := pool.Begin(r.Context())
+		if err != nil {
+			http.Error(w, "Database Error", http.StatusInternalServerError)
+			return
+		}
+
+		defer txn.Rollback(r.Context())
+
+		row := txn.QueryRow(r.Context(), `SELECT id, user_id from refresh_tokens where token_hash = $1 
 												AND revoked = FALSE
-  												AND expires_at > NOW()`, hashedToken)
+  												AND expires_at > NOW() FOR UPDATE`, hashedToken)
 
 		err = row.Scan(&hashID, &userID)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -45,10 +53,18 @@ func RefreshTokenHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		}
 		hashedNewRefreshToken := auth.HashRefreshToken(newRefreshToken)
 		refreshExpiry := time.Now().Add(time.Hour * 24 * 7)
-		_, err = pool.Exec(r.Context(), "UPDATE refresh_tokens SET token_hash = $1, expires_at = $2 WHERE id = $3", hashedNewRefreshToken, refreshExpiry, hashID)
+
+		_, err = txn.Exec(r.Context(), "UPDATE refresh_tokens SET token_hash = $1, expires_at = $2 WHERE id = $3", hashedNewRefreshToken, refreshExpiry, hashID)
 
 		if err != nil {
 			http.Error(w, "failed to rotate refresh token", http.StatusInternalServerError)
+			return
+		}
+
+		err = txn.Commit(r.Context())
+		if err != nil {
+			http.Error(w, "Failed to rotate refresh token", http.StatusInternalServerError)
+			return
 		}
 		http.SetCookie(w, &http.Cookie{
 			Name:     "access_token",
