@@ -29,6 +29,7 @@ func main() {
 		middleware.AuthMiddleware((handlers.ProfileHandler(pool))),
 	)
 	http.HandleFunc("POST /auth/refresh", handlers.RefreshTokenHandler(pool))
+	http.HandleFunc("POST /auth/logout", handlers.LogoutHandler(pool))
 
 	// Start server
 	log.Println("Server running on http://localhost:8080")

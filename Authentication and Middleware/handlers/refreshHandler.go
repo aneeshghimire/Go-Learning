@@ -63,7 +63,7 @@ func RefreshTokenHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		http.SetCookie(w, &http.Cookie{
 			Name:     "refresh_token",
 			Value:    newRefreshToken,
-			Path:     "/auth/refresh",
+			Path:     "/auth",
 			HttpOnly: true,
 			Secure:   false,
 			SameSite: http.SameSiteLaxMode,

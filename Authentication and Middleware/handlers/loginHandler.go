@@ -3,7 +3,6 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -42,7 +41,7 @@ func LoginHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		result := pool.QueryRow(r.Context(), "SELECT id, gmail, password from users where gmail = $1 ", loginData.Gmail)
 		var userAuth UserAuth
 		err = result.Scan(&userAuth.ID, &userAuth.Gmail, &userAuth.Password)
-		fmt.Println(userAuth.ID)
+		// fmt.Println(userAuth.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			http.Error(w, "Invalid credentials", http.StatusUnauthorized)
 			return
@@ -91,7 +90,7 @@ func LoginHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		http.SetCookie(w, &http.Cookie{
 			Name:     "refresh_token",
 			Value:    refreshToken,
-			Path:     "/auth/refresh",
+			Path:     "/auth",
 			HttpOnly: true,
 			Secure:   false,
 			SameSite: http.SameSiteLaxMode,
